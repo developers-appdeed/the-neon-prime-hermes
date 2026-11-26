@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# TNP workspace policy (AGENTS.md "Git branching"): no direct commits to protected branches.
+# Approved merge/release commits pass automatically (MERGE_HEAD / CHERRY_PICK_HEAD present).
+# Any other approved protected-branch commit: TNP_ALLOW_PROTECTED=1 git commit ...
+set -uo pipefail
+
+branch="$(git branch --show-current)"
+case "$branch" in
+  dev|prod|main|master) ;;
+  *) exit 0 ;;
+esac
+
+gd="$(git rev-parse --git-dir 2>/dev/null || echo .git)"
+if [ -n "${TNP_ALLOW_PROTECTED:-}" ] || [ -e "$gd/MERGE_HEAD" ] || [ -e "$gd/CHERRY_PICK_HEAD" ]; then
+  exit 0
+fi
+
+echo "REJECTED: direct commit on protected branch '$branch'." >&2
+echo "AGENTS.md git-branching rule: work on feature/<slug> or fix/<slug> (worktree: .wt/<slug>)." >&2
+echo "Approved merges/releases commit automatically; anything else: TNP_ALLOW_PROTECTED=1 git commit ..." >&2
+exit 1
